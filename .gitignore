@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.log
+
+.venv/
+.camera-service.lock
+
+evidence/
+New folder/
+
+# Keep credentials out of commits. Use environment variables on the Pi.
+.env
+*.env
+
+# This Pi package uses the NCNN model directory.
+best.onnx

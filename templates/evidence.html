@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Gallery</title>
+    <style>
+        :root {
+            --bg: #0d0f12;
+            --surface: #15191f;
+            --surface-2: #1b2027;
+            --border: #323a44;
+            --text: #f3f7fa;
+            --muted: #9aa6b2;
+            --accent: #32c8b7;
+            --accent-soft: rgba(50, 200, 183, 0.13);
+            --danger: #ff5d57;
+            --danger-soft: rgba(255, 93, 87, 0.13);
+            --shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .shell {
+            width: min(1280px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 24px 0 36px;
+        }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.5rem, 3vw, 2.2rem);
+        }
+
+        .subtitle {
+            margin: 6px 0 0;
+            color: var(--muted);
+        }
+
+        .button-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 0 14px;
+            border: 1px solid rgba(50, 200, 183, 0.48);
+            border-radius: 8px;
+            background: var(--accent-soft);
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 0 14px;
+            border: 1px solid rgba(50, 200, 183, 0.48);
+            border-radius: 8px;
+            background: var(--accent-soft);
+            color: var(--text);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .button.danger {
+            border-color: rgba(255, 93, 87, 0.48);
+            background: var(--danger-soft);
+        }
+
+        .button:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .card img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            background: var(--surface-2);
+        }
+
+        .card-body {
+            padding: 12px;
+        }
+
+        .filename {
+            margin: 0 0 10px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .delete-status {
+            margin: 10px 0 0;
+            min-height: 1.2em;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .delete-status.error {
+            color: #ffd38a;
+        }
+
+        .empty {
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <header class="topbar">
+            <div>
+                <h1>Evidence Gallery</h1>
+                <p class="subtitle">Saved detection images, newest first.</p>
+            </div>
+            <a class="button-link" href="/">Back to Dashboard</a>
+        </header>
+
+        {% if evidence_files %}
+        <section class="gallery">
+            {% for item in evidence_files %}
+            <article class="card">
+                <a href="{{ item.url }}" target="_blank" rel="noopener">
+                    <img src="{{ item.url }}" alt="{{ item.filename }}">
+                </a>
+                <div class="card-body">
+                    <p class="filename">{{ item.filename }}</p>
+                    <div class="card-actions">
+                        <a class="button-link" href="{{ item.url }}" target="_blank" rel="noopener">Open Image</a>
+                        <button
+                            class="button danger delete-evidence"
+                            type="button"
+                            data-delete-url="/evidence/{{ item.filename }}/delete"
+                            data-filename="{{ item.filename }}"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                    <p class="delete-status" aria-live="polite"></p>
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+        {% else %}
+        <section class="empty">
+            No evidence images have been saved yet.
+        </section>
+        {% endif %}
+    </main>
+    <script>
+        document.querySelectorAll(".delete-evidence").forEach(button => {
+            button.addEventListener("click", () => {
+                const filename = button.dataset.filename;
+                if (!window.confirm(`Delete ${filename}?`)) {
+                    return;
+                }
+
+                const card = button.closest(".card");
+                const status = card.querySelector(".delete-status");
+                button.disabled = true;
+                status.textContent = "Deleting...";
+                status.className = "delete-status";
+
+                fetch(button.dataset.deleteUrl, { method: "POST" })
+                    .then(async response => {
+                        const data = await response.json();
+                        if (!response.ok || !data.ok) {
+                            throw new Error(data.error || "Could not delete image.");
+                        }
+                        card.remove();
+                        if (!document.querySelector(".card")) {
+                            window.location.reload();
+                        }
+                    })
+                    .catch(error => {
+                        status.textContent = error.message || "Delete failed.";
+                        status.className = "delete-status error";
+                        button.disabled = false;
+                    });
+            });
+        });
+    </script>
+</body>
+</html>

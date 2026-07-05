@@ -1,0 +1,27 @@
+{
+    "confidence": 0.45,
+    "image_size": 640,
+    "inference_interval": 1,
+    "jpeg_quality": 75,
+    "camera_buffer_size": 1,
+    "camera_retry_delay": 3,
+    "evidence_max_files": 500,
+    "evidence_max_age_days": 7,
+    "frame_width": 640,
+    "frame_height": 480,
+    "camera_index": 0,
+    "camera_backend": "usb",
+    "model_path": "best_ncnn_model",
+    "line_position": 0.5,
+    "line_orientation": "vertical",
+    "in_direction": "left",
+    "crossing_hysteresis": 12,
+    "target_objects": [
+        "person",
+        "face"
+    ],
+    "telegram_enabled": false,
+    "telegram_bot_token": "",
+    "telegram_chat_id": "",
+    "telegram_caption_prefix": "Camera Alert"
+}
