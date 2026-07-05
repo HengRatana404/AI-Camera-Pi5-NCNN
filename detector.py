@@ -40,6 +40,9 @@ class DetectionEngine:
         self.evidence_max_age_days = self._load_int_setting("EVIDENCE_MAX_AGE_DAYS", 7)
         self.frame_width = self._load_int_setting("FRAME_WIDTH", 640)
         self.frame_height = self._load_int_setting("FRAME_HEIGHT", 480)
+        self.camera_flip = self._load_string_setting("CAMERA_FLIP", "none").lower()
+        if self.camera_flip not in {"none", "horizontal", "vertical", "both"}:
+            self.camera_flip = "none"
         self.line_position = min(max(self._load_float_setting("LINE_POSITION", 0.5), 0.1), 0.9)
         self.line_orientation = self._load_string_setting("LINE_ORIENTATION", "vertical").lower()
         if self.line_orientation not in {"horizontal", "vertical"}:
@@ -132,6 +135,7 @@ class DetectionEngine:
             "fps": 0.0,
             "uptime_seconds": 0,
             "camera_index": self.camera_index,
+            "camera_flip": self.camera_flip,
             "confidence": self.confidence,
             "confidence_source": self._describe_setting_source("CONFIDENCE", "confidence"),
             "model_path": self.model_path,
@@ -724,6 +728,15 @@ class DetectionEngine:
         camera.set(cv2.CAP_PROP_BUFFERSIZE, self.camera_buffer_size)
         return camera
 
+    def apply_camera_flip(self, frame):
+        if self.camera_flip == "horizontal":
+            return cv2.flip(frame, 1)
+        if self.camera_flip == "vertical":
+            return cv2.flip(frame, 0)
+        if self.camera_flip == "both":
+            return cv2.flip(frame, -1)
+        return frame
+
     def has_stream_clients(self):
         with self.stream_clients_lock:
             return self.stream_clients > 0
@@ -1228,6 +1241,7 @@ class DetectionEngine:
                             error=f"Cannot read a frame from the camera. Retrying in {self.camera_retry_delay}s."
                         )
                         break
+                    frame = self.apply_camera_flip(frame)
 
                     self.frame_count += 1
                     now = time.time()

@@ -11,6 +11,7 @@
     "frame_height": 480,
     "camera_index": 0,
     "camera_backend": "usb",
+    "camera_flip": "horizontal",
     "model_path": "best_ncnn_model",
     "line_position": 0.5,
     "line_orientation": "vertical",
