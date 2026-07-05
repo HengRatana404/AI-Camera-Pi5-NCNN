@@ -486,17 +486,27 @@ class DetectionEngine:
         if not self._telegram_ready():
             return
 
-        event_text = f"Person {crossing_event}" if crossing_event else "Crossing detected"
+        event_text = "Crossing detected"
+        if crossing_event == "IN":
+            event_text = "Person Entered"
+        elif crossing_event == "OUT":
+            event_text = "Person Exited"
         if track_id is not None:
-            event_text += f" (track #{track_id})"
+            track_text = f"#{track_id}"
+        else:
+            track_text = "N/A"
         inside_now = max(self.in_count - self.out_count, 0)
         caption = (
-            f"{self.telegram_caption_prefix}\n"
-            f"{event_text}\n"
+            f"{self.telegram_caption_prefix}\n\n"
+            f"Event: {event_text}\n"
+            f"Track ID: {track_text}\n"
             f"Time: {time.strftime('%b %d, %Y %I:%M:%S %p', time.strptime(captured_at, '%Y-%m-%d %H:%M:%S'))}\n"
-            f"People IN: {self.in_count} | People OUT: {self.out_count}\n"
-            f"Inside now: {inside_now}\n"
-            f"Seen now: {self.format_telegram_counts(detected_counts)}"
+            "\n"
+            f"Total Entered: {self.in_count}\n"
+            f"Total Exited: {self.out_count}\n"
+            f"Current Occupancy: {inside_now}\n"
+            "\n"
+            f"Detected Now: {self.format_telegram_counts(detected_counts)}"
         )
 
         try:

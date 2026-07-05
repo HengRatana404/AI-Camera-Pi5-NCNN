@@ -721,7 +721,7 @@
                 <div class="mark" aria-hidden="true"></div>
                 <div>
                     <h1>AI Camera NCNN Monitor</h1>
-                    <p class="subtitle">NCNN person detection with live IN/OUT counting.</p>
+                    <p class="subtitle">NCNN person detection with live entry and exit counting.</p>
                 </div>
             </div>
             <div class="status-pill" id="status-pill">Starting</div>
@@ -741,7 +741,7 @@
                 <strong id="out-count">0</strong>
             </div>
             <div class="metric">
-                <span>Inside now</span>
+                <span>Current Occupancy</span>
                 <strong id="occupancy">0</strong>
             </div>
             <div class="metric">
@@ -777,7 +777,7 @@
                     <div class="feed-paused" id="feed-paused" hidden>
                         <div class="feed-paused-card">
                             <strong>Monitoring Paused</strong>
-                            <span>Start monitoring to resume the live camera feed and person IN/OUT counting.</span>
+                            <span>Start monitoring to resume the live camera feed and entry/exit counting.</span>
                         </div>
                     </div>
                     <div class="feed-overlay" aria-hidden="true">
@@ -858,7 +858,7 @@
                             <strong id="calibration-line-orientation">vertical</strong>
                         </div>
                         <div class="calibration-stat">
-                            <span>IN Direction</span>
+                            <span>Entry Direction</span>
                             <strong id="calibration-in-direction">right</strong>
                         </div>
                         <div class="calibration-stat">
@@ -883,7 +883,7 @@
                     <div class="history-list" id="history-list">
                         <div class="history-item">
                             <strong>No crossings yet</strong>
-                            <span>Person IN/OUT events will appear here with time and track ID.</span>
+                            <span>Person entered/exited events will appear here with time and track ID.</span>
                         </div>
                     </div>
                 </section>
@@ -914,7 +914,7 @@
                                 </select>
                             </div>
                             <div class="field">
-                                <label for="in-direction-input">IN Direction</label>
+                                <label for="in-direction-input">Entry Direction</label>
                                 <select id="in-direction-input" name="in_direction">
                                     {% for option in settings_options.in_direction %}
                                     <option value="{{ option }}" {% if settings.in_direction == option %}selected{% endif %}>Moving {{ option }}</option>
@@ -1166,6 +1166,25 @@
             return "Unknown";
         }
 
+        function formatCrossingEvent(event) {
+            if (event === "IN") return "Entered";
+            if (event === "OUT") return "Exited";
+            return event || "";
+        }
+
+        function formatEventLabel(entry) {
+            const eventText = formatCrossingEvent(entry.event);
+            if (!eventText) {
+                return entry.label || "Crossing event";
+            }
+            if (!entry.label) {
+                return `Person ${eventText}`;
+            }
+            return entry.label
+                .replace(/^Person IN\b/, "Person Entered")
+                .replace(/^Person OUT\b/, "Person Exited");
+        }
+
         function setMonitoringButton(enabled) {
             elements.monitorToggle.textContent = enabled ? "Stop Monitoring" : "Start Monitoring";
             elements.monitorToggle.className = enabled ? "button danger" : "button";
@@ -1195,7 +1214,7 @@
                 title.textContent = `Person #${track.track_id}`;
 
                 const info = document.createElement("span");
-                const eventText = track.event ? ` | Crossing: ${track.event}` : "";
+                const eventText = track.event ? ` | Event: ${formatCrossingEvent(track.event)}` : "";
                 info.textContent = `Side: ${formatSide(track.side)} | Position: ${track.position}${eventText}`;
 
                 row.append(title, info);
@@ -1209,7 +1228,7 @@
             if (!events.length) {
                 const item = document.createElement("div");
                 item.className = "history-item";
-                item.innerHTML = "<strong>No crossings yet</strong><span>Person IN/OUT events will appear here with time and track ID.</span>";
+                item.innerHTML = "<strong>No crossings yet</strong><span>Person entered/exited events will appear here with time and track ID.</span>";
                 elements.historyList.appendChild(item);
                 return;
             }
@@ -1219,7 +1238,7 @@
                 item.className = `history-item ${entry.event === "OUT" ? "out" : ""}`.trim();
 
                 const title = document.createElement("strong");
-                title.textContent = entry.label || `Person ${entry.event}`;
+                title.textContent = formatEventLabel(entry);
 
                 const info = document.createElement("span");
                 info.textContent = `Track ID: ${valueOrDefault(entry.track_id, "-")} | Line pixel: ${valueOrDefault(entry.line_position, "-")}`;
